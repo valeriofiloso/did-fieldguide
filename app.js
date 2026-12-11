@@ -62,7 +62,7 @@ function brief(){
       link("Medicaid replication script","resources/check-sheet-"+({A:"a",B:"b",AC:"c",BC:"bc"}[code])+".R")+"</p>";
   }
   let example="";
-  if(mode && code) example='<p class="note">'+(mode==="A"?"Published Medicaid comparison: the 2014 expansion-year estimate is −2.56 deaths per 100,000 adults.":"Medicaid replication: the adjusted 2015 cohort effect in 2017 is +17.68 deaths per 100,000. With three contributing cohorts, the adjusted year-two average is −2.73.")+'</p>';
+  if(mode && code && Object.entries(examples[mode]).every(([k,v])=>study[k]===v)) example='<p class="note">'+(mode==="A"?"Published Medicaid comparison: the 2014 expansion-year estimate is −2.56 deaths per 100,000 adults.":"Medicaid replication: the adjusted 2015 cohort effect in 2017 is +17.68 deaths per 100,000. With three contributing cohorts, the adjusted year-two average is −2.73.")+'</p>';
   return '<div class="note '+(code?'':'alert')+'"><strong>'+esc(title)+'</strong><br>'+esc(detail)+'</div>'+links+example+'<h3>Study record</h3>'+flat.filter(shown).filter(f=>study[f[0]]).map(f=>'<p><strong>'+esc(f[1])+'</strong><br>'+esc(study[f[0]])+'</p>').join("")+
     (code?'<p class="note">For inference, specify which units share shocks and justify the clustering level. Report intervals alongside point estimates.</p>':'');
 }
