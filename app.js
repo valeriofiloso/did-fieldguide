@@ -19,7 +19,7 @@ const opts = (key,n) => flat.find(f=>f[0]===key)[2][n];
 const baseExample = {policy:"Medicaid eligibility expansion",target:"Adults aged 20–64 in expansion counties, weighted by 2013 adult population",outcome:"Annual deaths per 100,000 adults aged 20–64",measurement:opts("measurement",0),reason:"Assess whether regional mortality shocks differed across expansion and comparison states. Check earlier county mortality trends."};
 const examples = {
   A:{...baseExample,horizon:"Calendar year of expansion",timing:opts("timing",0),cohort:"2014 expansion states",baseline:"2013",end:"2014",controls:"1,222 counties in states unexpanded through 2019",support:opts("support",0),trends:opts("trends",0)},
-  BC:{...baseExample,horizon:"Two years after expansion across eligible cohorts",timing:opts("timing",1),cohort:"2015 expansion states",baseline:"2014",end:"2017",controls:"1,362 counties untreated through 2017",support:opts("support",0),trends:opts("trends",1),cov:"2014 demographics, unemployment, poverty and median income for the 2015 cohort",overlap:opts("overlap",0)},
+  BC:{...baseExample,reason:"Local labor-market recovery could influence expansion decisions and mortality trends. Compare counties with similar pre-expansion economic and demographic profiles, and assess earlier trends and regional shocks.",horizon:"Two years after expansion across eligible cohorts",timing:opts("timing",1),cohort:"2015 expansion states",baseline:"2014",end:"2017",controls:"1,362 counties untreated through 2017",support:opts("support",0),trends:opts("trends",1),cov:"2014 demographics, unemployment, poverty and median income for the 2015 cohort",overlap:opts("overlap",0)},
   stop:{...baseExample,horizon:"Two years after expansion",timing:opts("timing",0),cohort:"2019 expansion states",baseline:"2018",end:"2021",controls:"Check for unexposed counties through 2021",support:opts("support",1),trends:opts("trends",2)}
 };
 const storageKey="did-fieldguide-study-v1";
@@ -53,6 +53,28 @@ function route(){
   const design=sheet==="A"?"Compare changes from four group-year means. With multiple years, repeat the comparison against a common baseline.":"Estimate cohort-year effects using eligible controls. Aggregate at each event time using the target population weights and report which cohorts contribute.";
   return ["Sheet "+sheet+(adjust?" + C":""),design+(adjust?" Within each comparison, adjust for pre-exposure covariates. Check overlap and compare regression adjustment, inverse probability weighting and doubly robust estimates.":""),sheet+(adjust?"C":"")];
 }
+function medicaidContext(i) {
+  if (mode !== "BC") return "";
+  if (i === 3) return `<section class="worked"><h3>Who stayed untreated from 2014 through 2017?</h3>
+    <p>For the 171 counties in the 2015 cohort, keep the same controls at both dates. The <strong>140</strong> sample counties whose states expanded in 2019 can contribute if anticipation had no effect through 2017. Another <strong>1,222</strong> counties were still untreated at the end of 2019.</p>
+    <p><strong>140 + 1,222 = 1,362 eligible controls.</strong> Exclude the 2014 adopters, already exposed at baseline, and the 2016 adopters, exposed by the outcome year.</p></section>`;
+  if (i === 4) return `<section class="worked"><h3>Why add Sheet C for this comparison?</h3>
+    <p>If local labor-market recovery influenced both expansion decisions and changes in mortality, the untreated trend could differ across groups. The worked example assumes that comparable counties would have shared that trend after accounting for their 2014 demographics, unemployment, poverty and median income.</p>
+    <p><strong>Check overlap.</strong> In a population-weighted model of expansion, only <strong>0.06%</strong> of the 2015 cohort’s adult population had a fitted probability above the highest score among its eligible controls. Inspect how densely controls cover treated profiles within that range. Earlier trends and regional shocks still matter when judging parallel trends.</p></section>`;
+  return "";
+}
+
+function medicaidYearTwo() {
+  return `<section class="worked"><h3>How the three cohorts give a year-two estimate</h3>
+    <p>For each cohort, compare mortality in the year before expansion with mortality two years after adoption, then apply the doubly robust adjustment. Weight each adjusted effect by the cohort’s share of the 2013 adult population among the three observed at year two.</p>
+    <table class="effects"><caption>Adjusted effects and contributions in deaths per 100,000 adults</caption>
+    <thead><tr><th scope="col">Cohort</th><th scope="col">Outcome year</th><th scope="col">Effect</th><th scope="col">Weight</th><th scope="col">Contribution</th></tr></thead>
+    <tbody><tr><th scope="row">2014</th><td>2016</td><td>−4.96</td><td>84.71%</td><td>−4.205</td></tr>
+    <tr><th scope="row">2015</th><td>2017</td><td>+17.68</td><td>11.95%</td><td>+2.112</td></tr>
+    <tr><th scope="row">2016</th><td>2018</td><td>−18.92</td><td>3.34%</td><td>−0.632</td></tr></tbody></table>
+    <p>The 2015 cohort contributes 0.119475 × 17.6773 ≈ +2.112. The 2014 cohort carries most of the weight. Summing the contributions at full precision gives <strong>−2.73 deaths per 100,000 adults</strong> (pointwise 95% CI −13.18 to +7.73, county-clustered).</p>
+    <p>The 2019 cohort would need outcomes in 2021. The panel ends in 2019.</p></section>`;
+}
 function brief(){
   const [title,detail,code]=route();
   let links="";
@@ -62,8 +84,11 @@ function brief(){
       link("Medicaid replication script","resources/check-sheet-"+({A:"a",B:"b",AC:"c",BC:"bc"}[code])+".R")+"</p>";
   }
   let example="";
-  if(mode && code && Object.entries(examples[mode]).every(([k,v])=>study[k]===v)) example='<p class="note">'+(mode==="A"?"Published Medicaid comparison: the 2014 expansion-year estimate is −2.56 deaths per 100,000 adults.":"Medicaid replication: the adjusted 2015 cohort effect in 2017 is +17.68 deaths per 100,000. With three contributing cohorts, the adjusted year-two average is −2.73.")+'</p>';
-  return '<div class="note '+(code?'':'alert')+'"><strong>'+esc(title)+'</strong><br>'+esc(detail)+'</div>'+links+example+'<h3>Study record</h3>'+flat.filter(shown).filter(f=>study[f[0]]).map(f=>'<p><strong>'+esc(f[1])+'</strong><br>'+esc(study[f[0]])+'</p>').join("")+
+  if(mode && code && Object.entries(examples[mode]).every(([k,v])=>study[k]===v)){
+    if(mode === "BC") example = medicaidYearTwo();
+    if(mode === "A") example = '<p class="note">The 2014 expansion-year estimate is −2.56 deaths per 100,000 adults.</p>';
+  }
+  return '<div class="note '+(code?'':'alert')+'"><strong>'+esc(title)+'</strong><br>'+esc(detail)+'</div>'+example+links+'<h3>Study record</h3>'+flat.filter(shown).filter(f=>study[f[0]]).map(f=>'<p><strong>'+esc(f[1])+'</strong><br>'+esc(study[f[0]])+'</p>').join("")+
     (code?'<p class="note">For inference, specify which units share shocks and justify the clustering level. Report intervals alongside point estimates.</p>':'');
 }
 function navigate(i,focus=true){
@@ -71,7 +96,7 @@ function navigate(i,focus=true){
   nav.innerHTML=steps.map(([name],j)=>'<button data-step="'+j+'" '+(j===i?'aria-current="step"':'')+'>'+String(j+1).padStart(2,"0")+' · '+name+'</button>').join("");
   const record=mode?'Worked Medicaid example':'Your study';
   card.innerHTML='<p class="step">'+record+' · '+(i+1)+' of 6</p><h2 tabindex="-1">'+steps[i][1]+'</h2><p>'+steps[i][2]+'</p>'+
-    (i===5?brief():fields[i].filter(shown).map(fieldHTML).join(""))+
+    (i===5?brief():medicaidContext(i)+fields[i].filter(shown).map(fieldHTML).join(""))+
     '<div class="actions">'+(i?'<button class="secondary" id="back">Back</button>':'<small>Draft saved in this browser when storage is available.</small>')+
     (i===5?'<button class="primary" id="print">Print / save PDF</button>':'<button class="primary" id="next">'+(i===4?'View study brief':'Continue')+' →</button>')+
     (mode?'<button class="secondary" id="restore">Return to my study</button>':'')+'</div>';
