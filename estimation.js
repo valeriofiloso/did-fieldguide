@@ -46,7 +46,7 @@ function estimationScript(code) {
       'fit <- did::att_gt(yname = "y", tname = "year", idname = "id",',
       '  gname = "G", data = d, control_group = controls, weightsname = "w",',
       '  base_period = "universal", clustervars = "cluster",',
-      '  xformla = '+(adjusted?"X":"~1")+', est_method = "'+(adjusted?"dr":"reg")+'", bstrap = TRUE)',
+      '  xformla = '+(adjusted?"X":"~1")+', est_method = "'+(adjusted?"dr":"reg")+'", bstrap = TRUE, biters = 25000)',
       'i <- which(fit$group == g & fit$t == outcome_year)',
       'stopifnot(length(i) == 1, is.finite(fit$att[i]))',
       'profile <- did::aggte(fit, type = "dynamic")',
@@ -68,7 +68,7 @@ function estimationScript(code) {
       'paired <- rbind(pre, post)', 'paired$group <- 2L * paired$treated',
       'fit <- did::att_gt(yname = "y", tname = "period", idname = "id",',
       '  gname = "group", data = paired, xformla = X, est_method = "dr",',
-      '  base_period = "universal", weightsname = "w", clustervars = "cluster")',
+      '  base_period = "universal", weightsname = "w", clustervars = "cluster", biters = 25000)',
       'i <- which(fit$t == 2L)', 'result <- data.frame(estimate = fit$att[i], se = fit$se[i])');
     else header.push(
       'pre$change <- post$y - pre$y',
