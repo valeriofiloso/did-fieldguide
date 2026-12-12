@@ -5,7 +5,7 @@ const steps = [
   ["Adoption timing","When do your target units start treatment?","Consider the full population in your research question. A staggered event study starts with a single cohort-year comparison."],
   ["Eligible controls","Who can supply the untreated change?","Work through one cohort at one horizon. Check both endpoints for the treated units. Later adopters can serve as controls only while they are unaffected by anticipation."],
   ["Parallel trends","Why would the groups have shared an untreated trend?","Use institutional evidence and earlier outcomes to assess this claim on your chosen outcome scale. A difference in baseline levels alone does not require adjustment."],
-  ["Study brief","Your comparison and estimation route","Review the comparison, assumptions and sources of uncertainty before reporting an estimate."]
+  ["Estimation plan","Your estimator and study brief","Review the comparison, assumptions and sources of uncertainty before reporting an estimate."]
 ];
 const fields = [
   [["policy","Policy or exposure"],["target","Target population and weighting"],["outcome","Outcome and units"],["horizon","Horizon of interest"]],
@@ -88,7 +88,7 @@ function brief(){
     if(mode === "BC") example = medicaidYearTwo();
     if(mode === "A") example = '<p class="note">The 2014 expansion-year estimate is −2.56 deaths per 100,000 adults.</p>';
   }
-  return '<div class="note '+(code?'':'alert')+'"><strong>'+esc(title)+'</strong><br>'+esc(detail)+'</div>'+example+links+'<h3>Study record</h3>'+flat.filter(shown).filter(f=>study[f[0]]).map(f=>'<p><strong>'+esc(f[1])+'</strong><br>'+esc(study[f[0]])+'</p>').join("")+
+  return '<div class="note '+(code?'':'alert')+'"><strong>'+esc(title)+'</strong><br>'+esc(detail)+'</div>'+(code?estimationPlan(code):'')+example+links+'<h3>Study record</h3>'+flat.filter(shown).filter(f=>study[f[0]]).map(f=>'<p><strong>'+esc(f[1])+'</strong><br>'+esc(study[f[0]])+'</p>').join("")+
     (code?'<p class="note">For inference, specify which units share shocks and justify the clustering level. Report intervals alongside point estimates.</p>':'');
 }
 function navigate(i,focus=true){
@@ -98,7 +98,7 @@ function navigate(i,focus=true){
   card.innerHTML='<p class="step">'+record+' · '+(i+1)+' of 6</p><h2 tabindex="-1">'+steps[i][1]+'</h2><p>'+steps[i][2]+'</p>'+
     (i===5?brief():medicaidContext(i)+fields[i].filter(shown).map(fieldHTML).join(""))+
     '<div class="actions">'+(i?'<button class="secondary" id="back">Back</button>':'<small>Draft saved in this browser when storage is available.</small>')+
-    (i===5?'<button class="primary" id="print">Print / save PDF</button>':'<button class="primary" id="next">'+(i===4?'View study brief':'Continue')+' →</button>')+
+    (i===5?'<button class="primary" id="print">Print / save PDF</button>':'<button class="primary" id="next">'+(i===4?'View estimation plan':'Continue')+' →</button>')+
     (mode?'<button class="secondary" id="restore">Return to my study</button>':'')+'</div>';
   if(focus)card.querySelector("h2").focus();
 }
@@ -112,6 +112,15 @@ function update(event){
 let myStudy;
 card.addEventListener("input",update);
 card.addEventListener("click",e=>{
+  if(e.target.id==="download-analysis"){
+    const code=route()[2];
+    if(code){
+      const url=URL.createObjectURL(new Blob([estimationScript(code)],{type:"text/plain"}));
+      const link=document.createElement("a");
+      link.href=url;link.download="estimate.R";link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+  }
   if(e.target.id==="next")navigate(step+1);
   if(e.target.id==="back")navigate(step-1);
   if(e.target.id==="print")window.print();
